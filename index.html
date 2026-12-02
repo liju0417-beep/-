@@ -1,0 +1,1975 @@
+<!DOCTYPE html>
+<html lang="zh-TW" class="h-full bg-[#FAF9F6]">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>核心英文單字自主學習與檢核平台</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- PDF.js CDN for parsing PDF exam papers -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <!-- Mammoth.js CDN for parsing Word (.docx) exam papers -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="h-full flex flex-col text-slate-800 antialiased selection:bg-indigo-500 selection:text-white">
+
+    <!-- Global Header Navigation -->
+    <header class="bg-white/95 backdrop-blur-sm border-b border-slate-200/90 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <!-- Logo -->
+                <div class="flex items-center gap-3 cursor-pointer" onclick="app.showPage('manager')">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white font-bold text-xl shadow-md shadow-indigo-200">
+                        <i class="fa-solid fa-graduation-cap"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-extrabold text-slate-900 text-base sm:text-lg leading-tight">核心單字學習平台</h1>
+                        <p class="text-xs text-slate-500 hidden sm:block">自訂單元範圍 · 自主練習與 100 分制自我檢核系統</p>
+                    </div>
+                </div>
+
+                <!-- Desktop Navigation Buttons -->
+                <nav class="hidden sm:flex space-x-2">
+                    <button id="nav-manager" onclick="app.showPage('manager')" class="nav-btn px-4 py-2 rounded-xl text-sm font-semibold transition-colors text-indigo-600 bg-indigo-50 flex items-center gap-2">
+                        <i class="fa-solid fa-list-check"></i> 單字庫管理
+                    </button>
+                    <button id="nav-modes" onclick="app.showPage('modes')" class="nav-btn px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors flex items-center gap-2">
+                        <i class="fa-solid fa-gamepad"></i> 進入練習/測驗
+                    </button>
+                </nav>
+
+                <!-- Mobile Navigation Toggle Button -->
+                <div class="flex sm:hidden">
+                    <button onclick="app.toggleMobileMenu()" class="text-slate-600 hover:text-slate-900 p-2 rounded-lg hover:bg-slate-100">
+                        <i class="fa-solid fa-bars text-xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Navigation Menu Dropdown -->
+        <div id="mobile-menu" class="hidden sm:hidden border-b border-slate-200 bg-white px-4 pt-2 pb-4 space-y-2">
+            <button onclick="app.showPage('manager'); app.toggleMobileMenu()" class="w-full text-left px-3 py-2.5 rounded-xl text-base font-semibold text-indigo-600 bg-indigo-50 flex items-center gap-2">
+                <i class="fa-solid fa-list-check"></i> 單字庫管理
+            </button>
+            <button onclick="app.showPage('modes'); app.toggleMobileMenu()" class="w-full text-left px-3 py-2.5 rounded-xl text-base font-semibold text-slate-600 hover:bg-slate-50 flex items-center gap-2">
+                <i class="fa-solid fa-gamepad"></i> 進入練習/測驗
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Body -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col">
+
+        <!-- ================= PAGE 1: VOCABULARY & UNIT MANAGER ================= -->
+        <section id="page-manager" class="space-y-6">
+            <!-- Top Dashboard Overview Stats -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">當前單元單字數 / 總數</p>
+                        <h3 id="stat-vocab-count" class="text-3xl font-bold text-slate-900 mt-1">0 / 0</h3>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-book-bookmark"></i>
+                    </div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">已建立單元總數</p>
+                        <h3 id="stat-unit-count" class="text-3xl font-bold text-amber-500 mt-1">0 個單元</h3>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-folder-open"></i>
+                    </div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">智慧匯入與發音引擎</p>
+                        <h3 class="text-base font-bold text-emerald-600 mt-1 flex items-center gap-1.5">
+                            <i class="fa-solid fa-wand-magic-sparkles text-sm"></i> 考卷解析 · 語音朗讀
+                        </h3>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-file-circle-plus"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Unit Control Toolbar -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-3 w-full md:w-auto">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-lg flex-shrink-0">
+                        <i class="fa-solid fa-folder-tree"></i>
+                    </div>
+                    <div class="flex-1 md:w-72">
+                        <label class="block text-xs font-semibold text-slate-500 mb-0.5">當前編輯單元：</label>
+                        <select id="manager-unit-select" onchange="app.switchManagerUnit(this.value)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <!-- Dynamic Options -->
+                        </select>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 w-full md:w-auto justify-end">
+                    <button onclick="app.openCreateUnitModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shadow-sm flex items-center gap-1.5 ring-2 ring-indigo-200">
+                        <i class="fa-solid fa-plus-circle text-sm"></i> 新增單元
+                    </button>
+                    <button onclick="app.openRenameUnitModal()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-pen"></i> 重命名
+                    </button>
+                    <button onclick="app.deleteCurrentUnit()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-trash"></i> 刪除此單元
+                    </button>
+                </div>
+            </div>
+
+            <!-- Main Vocabulary Management Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Left Input Controls -->
+                <div class="lg:col-span-5 space-y-6">
+                    <!-- Exam File / Image Extraction Banner (NEW FEATURE) -->
+                    <div class="bg-gradient-to-br from-emerald-800 via-teal-800 to-slate-900 rounded-2xl p-6 text-white shadow-md relative overflow-hidden">
+                        <div class="relative z-10">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 text-[11px] font-bold mb-2 border border-emerald-400/30">
+                                <i class="fa-solid fa-sparkles"></i> 考卷智慧擷取工具
+                            </span>
+                            <h2 class="text-lg font-bold flex items-center gap-2">
+                                匯入考卷圖檔 / PDF / Word
+                            </h2>
+                            <p class="text-xs text-emerald-100/90 mt-1.5 leading-relaxed">
+                                上傳考卷照片或歷屆試題電子檔（.pdf / .docx），自動擷取選擇題 <span class="font-mono bg-white/15 px-1 rounded">(A)(B)(C)(D)</span> 選項內的單字並補全中文與例句！
+                            </p>
+                            <div class="mt-4">
+                                <button onclick="app.openExamExtractModal()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs transition shadow-md flex items-center justify-center gap-2">
+                                    <i class="fa-solid fa-file-arrow-up text-sm"></i> 上傳考卷擷取選項單字
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Input Methods (Single / Batch) -->
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6">
+                        <div class="flex border-b border-slate-200 mb-4">
+                            <button id="tab-single-btn" onclick="app.switchInputTab('single')" class="pb-3 px-3 text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 flex items-center gap-2">
+                                <i class="fa-solid fa-plus"></i> 逐筆新增
+                            </button>
+                            <button id="tab-batch-btn" onclick="app.switchInputTab('batch')" class="pb-3 px-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center gap-2">
+                                <i class="fa-solid fa-paste"></i> 批次貼上
+                            </button>
+                        </div>
+
+                        <!-- Single Word Form -->
+                        <form id="form-single-input" onsubmit="app.handleSingleAdd(event)" class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">英文單字 *</label>
+                                <input type="text" id="input-word" required placeholder="例如: Environment" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">中文意思 *</label>
+                                <input type="text" id="input-meaning" required placeholder="例如: 自然環境" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">英文例句 (選填，助拼字與選擇題造句)</label>
+                                <textarea id="input-sentence" rows="2" placeholder="例如: We should protect our natural environment." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm custom-scrollbar"></textarea>
+                            </div>
+                            <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition shadow-sm flex justify-center items-center gap-2">
+                                <i class="fa-solid fa-plus"></i> 新增至當前單元
+                            </button>
+                        </form>
+
+                        <!-- Batch Word Form -->
+                        <form id="form-batch-input" onsubmit="app.handleBatchAdd(event)" class="hidden space-y-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">格式說明：每行「英文,中文」或「英文 中文」</label>
+                                <textarea id="input-batch-text" rows="6" placeholder="apple, 蘋果&#10;banana, 香蕉&#10;challenge, 挑戰" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm custom-scrollbar font-mono"></textarea>
+                            </div>
+                            <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition shadow-sm flex justify-center items-center gap-2">
+                                <i class="fa-solid fa-file-import"></i> 匯入至當前單元
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Preset & Export Banner -->
+                    <div class="bg-slate-900 rounded-2xl p-5 text-white shadow-sm">
+                        <h3 class="text-sm font-bold flex items-center gap-2 text-slate-100">
+                            <i class="fa-solid fa-database text-amber-400"></i> 單字庫備份與範例管理
+                        </h3>
+                        <p class="text-xs text-slate-400 mt-1 leading-relaxed">
+                            可匯出所有單元為 JSON 備份檔，或匯入分享的單字庫檔案。
+                        </p>
+                        <div class="mt-3 flex flex-wrap gap-2">
+                            <button onclick="app.loadPresetUnits()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-rotate"></i> 重載預設範例
+                            </button>
+                            <button onclick="app.exportBackupJSON()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-medium transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-file-export"></i> 匯出 JSON
+                            </button>
+                            <button onclick="document.getElementById('import-json-file').click()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-medium transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-file-import"></i> 匯入 JSON
+                            </button>
+                            <input type="file" id="import-json-file" class="hidden" accept=".json" onchange="app.importBackupJSON(event)">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Table List -->
+                <div class="lg:col-span-7">
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm flex flex-col h-full min-h-[480px]">
+                        <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                            <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                                <i class="fa-solid fa-list text-indigo-600"></i> 單字列表 (<span id="table-count">0</span>)
+                            </h3>
+                            <span class="text-xs text-slate-400">已自動儲存於本機瀏覽器</span>
+                        </div>
+                        <div class="p-4 flex-1 overflow-y-auto max-h-[640px] custom-scrollbar">
+                            <div id="vocab-empty-state" class="py-16 text-center text-slate-400">
+                                <i class="fa-solid fa-book-open text-4xl mb-3 text-slate-300"></i>
+                                <p class="text-sm font-medium">這個單元目前沒有任何單字。</p>
+                                <p class="text-xs mt-1 text-slate-400">請在左側手動新增、上傳考卷檔案擷取，或點擊「重載預設範例」！</p>
+                            </div>
+                            <table id="vocab-table" class="w-full text-left hidden border-collapse">
+                                <thead>
+                                    <tr class="text-xs uppercase text-slate-400 border-b border-slate-100 pb-2">
+                                        <th class="py-2 px-3">單字 / 發音</th>
+                                        <th class="py-2 px-3">中文意思</th>
+                                        <th class="py-2 px-3">例句朗讀與操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="vocab-list-body" class="divide-y divide-slate-100 text-sm">
+                                    <!-- Dynamic Rows -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- ================= PAGE 2: PRACTICE RANGE & MODE SELECTION ================= -->
+        <section id="page-modes" class="hidden space-y-6">
+            <div class="text-center max-w-2xl mx-auto py-2">
+                <h2 class="text-2xl font-bold text-slate-900">請選擇練習與測驗範圍</h2>
+                <p class="text-slate-500 text-sm mt-1">您可以自由勾選單一或多個單元進行組合複習與檢核。</p>
+            </div>
+
+            <!-- Unit Checkbox Range Selector -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm max-w-4xl mx-auto">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-square-check text-indigo-600"></i>
+                        <span class="font-bold text-slate-900 text-sm">勾選練習單元範圍：</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="app.toggleSelectAllUnits(true)" class="text-xs font-semibold text-indigo-600 hover:underline">全選</button>
+                        <span class="text-slate-300 text-xs">|</span>
+                        <button onclick="app.toggleSelectAllUnits(false)" class="text-xs font-semibold text-slate-500 hover:underline">取消全選</button>
+                    </div>
+                </div>
+
+                <div id="unit-checkbox-container" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                    <!-- Dynamic Checkboxes -->
+                </div>
+
+                <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                    <span>所選範圍總計單字量：<strong id="range-total-count" class="text-indigo-600 text-sm font-bold">0</strong> 字</span>
+                    <span id="range-warning-hint" class="text-amber-600 font-medium hidden"><i class="fa-solid fa-triangle-exclamation"></i> 需至少包含 4 個單字方可進行題目生成</span>
+                </div>
+            </div>
+
+            <!-- Mode Selection Cards Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Mode 1: Matching Game -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition-all overflow-hidden flex flex-col justify-between">
+                    <div class="p-6">
+                        <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl mb-4">
+                            <i class="fa-solid fa-shapes"></i>
+                        </div>
+                        <span class="text-xs font-bold text-blue-600 uppercase tracking-wider">模式一 · 基礎認知</span>
+                        <h3 class="text-xl font-bold text-slate-900 mt-1">英中雙向配對</h3>
+                        <p class="text-slate-500 text-xs mt-2 leading-relaxed">
+                            以配對遊戲方式，將英文單字與對應中文意思連線，快速熟悉單字的對應中文含義。
+                        </p>
+                    </div>
+                    <div class="p-6 bg-slate-50 border-t border-slate-100 flex flex-col gap-2">
+                        <button onclick="app.startActivity('match', 'practice')" class="w-full py-2.5 rounded-xl bg-white border border-blue-200 hover:bg-blue-50 text-blue-700 font-semibold text-xs transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-leaf text-blue-500"></i> 進入「練習模式」
+                        </button>
+                        <button onclick="app.startActivity('match', 'test')" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs transition shadow-sm flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-clipboard-check"></i> 進入「測驗模式 (10題)」
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Mode 2: First-letter Spelling -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition-all overflow-hidden flex flex-col justify-between">
+                    <div class="p-6">
+                        <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xl mb-4">
+                            <i class="fa-solid fa-keyboard"></i>
+                        </div>
+                        <span class="text-xs font-bold text-indigo-600 uppercase tracking-wider">模式二 · 精確拼寫</span>
+                        <h3 class="text-xl font-bold text-slate-900 mt-1">首字提示填空拼字</h3>
+                        <p class="text-slate-500 text-xs mt-2 leading-relaxed">
+                            在例句中僅保留字首提示，需完整打出正確的英文單字，達到手寫與精確拼字的能力。
+                        </p>
+                    </div>
+                    <div class="p-6 bg-slate-50 border-t border-slate-100 flex flex-col gap-2">
+                        <button onclick="app.startActivity('spelling', 'practice')" class="w-full py-2.5 rounded-xl bg-white border border-indigo-200 hover:bg-indigo-50 text-indigo-700 font-semibold text-xs transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-leaf text-indigo-500"></i> 進入「練習模式」
+                        </button>
+                        <button onclick="app.startActivity('spelling', 'test')" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs transition shadow-sm flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-clipboard-check"></i> 進入「測驗模式 (10題)」
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Mode 3: Multiple Choice -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition-all overflow-hidden flex flex-col justify-between">
+                    <div class="p-6">
+                        <div class="w-12 h-12 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center text-xl mb-4">
+                            <i class="fa-solid fa-list-ol"></i>
+                        </div>
+                        <span class="text-xs font-bold text-violet-600 uppercase tracking-wider">模式三 · 綜合應用</span>
+                        <h3 class="text-xl font-bold text-slate-900 mt-1">情境挖空四選一</h3>
+                        <p class="text-slate-500 text-xs mt-2 leading-relaxed">
+                            閱讀句子情境後，從四個選項中選出最合適填入挖空處的正確單字，達到實際理解與應用能力。
+                        </p>
+                    </div>
+                    <div class="p-6 bg-slate-50 border-t border-slate-100 flex flex-col gap-2">
+                        <button onclick="app.startActivity('choice', 'practice')" class="w-full py-2.5 rounded-xl bg-white border border-violet-200 hover:bg-violet-50 text-violet-700 font-semibold text-xs transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-leaf text-violet-500"></i> 進入「練習模式」
+                        </button>
+                        <button onclick="app.startActivity('choice', 'test')" class="w-full py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold text-xs transition shadow-sm flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-clipboard-check"></i> 進入「測驗模式 (10題)」
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- ================= PAGE 3: INTERACTIVE GAME CONTAINER ================= -->
+        <section id="page-game" class="hidden space-y-6 flex-1 flex flex-col max-w-4xl mx-auto w-full">
+            <!-- Top Progress Toolbar -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm flex items-center justify-between">
+                <button onclick="app.showPage('modes')" class="text-xs font-semibold text-slate-500 hover:text-slate-800 flex items-center gap-1.5 px-3 py-1.5 rounded-lg hover:bg-slate-100 transition">
+                    <i class="fa-solid fa-arrow-left"></i> 結束退出
+                </button>
+                <div class="flex items-center gap-2">
+                    <span id="active-mode-title" class="font-bold text-slate-900 text-sm sm:text-base">當前模式</span>
+                    <span id="active-type-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700">自主練習</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="w-24 sm:w-36 bg-slate-100 h-2 rounded-full overflow-hidden">
+                        <div id="game-progress-bar" class="bg-indigo-600 h-full w-0 transition-all duration-300"></div>
+                    </div>
+                    <span id="game-progress-text" class="text-xs font-bold text-slate-600">0 / 0</span>
+                </div>
+            </div>
+
+            <!-- View Container 1: Matching Game View -->
+            <div id="view-match" class="hidden flex-1 bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm flex flex-col justify-center">
+                <p class="text-center text-xs text-slate-400 mb-6"><i class="fa-solid fa-hand-pointer"></i> 請依序點擊「英文單字」與「對應中文意思」進行對應配對</p>
+                <div class="grid grid-cols-2 gap-4 max-w-2xl mx-auto w-full">
+                    <div id="match-left-col" class="space-y-3"></div>
+                    <div id="match-right-col" class="space-y-3"></div>
+                </div>
+            </div>
+
+            <!-- View Container 2: First-Letter Spelling View -->
+            <div id="view-spelling" class="hidden flex-1 bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-10 shadow-sm flex flex-col items-center justify-center text-center space-y-6">
+                <div id="spelling-hint-container" class="flex flex-wrap items-center justify-center gap-2">
+                    <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold">
+                        <span>中文提示：</span><span id="spelling-meaning-hint" class="text-indigo-600 font-bold text-sm"></span>
+                    </div>
+                    <button id="spelling-word-tts-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold transition">
+                        <i class="fa-solid fa-volume-high"></i> 聽單字發音
+                    </button>
+                    <button id="spelling-sentence-tts-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold transition">
+                        <i class="fa-solid fa-headphones"></i> 朗讀例句
+                    </button>
+                </div>
+
+                <div id="spelling-sentence-box" class="text-lg sm:text-2xl font-bold text-slate-800 max-w-xl leading-relaxed">
+                    <!-- Dynamic sentence prompt -->
+                </div>
+
+                <div class="w-full max-w-sm space-y-3">
+                    <input type="text" id="spelling-input" placeholder="請在此輸入完整的英文單字..." class="w-full text-center px-4 py-3 text-lg font-bold rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 uppercase tracking-widest shadow-inner">
+                    <button onclick="app.submitSpelling()" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition shadow-md flex justify-center items-center gap-2">
+                        送出答案 <i class="fa-solid fa-paper-plane"></i>
+                    </button>
+                </div>
+
+                <div id="spelling-feedback" class="hidden p-3 rounded-xl text-sm font-semibold max-w-sm w-full"></div>
+            </div>
+
+            <!-- View Container 3: Multiple Choice View -->
+            <div id="view-choice" class="hidden flex-1 bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-10 shadow-sm flex flex-col items-center justify-center space-y-6">
+                <div class="w-full max-w-xl text-center space-y-3">
+                    <div id="choice-audio-controls" class="flex flex-wrap items-center justify-center gap-2">
+                        <button id="choice-word-tts-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold hover:bg-indigo-100 transition">
+                            <i class="fa-solid fa-volume-high"></i> 聽單字發音
+                        </button>
+                        <button id="choice-sentence-tts-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-violet-50 text-violet-700 text-xs font-semibold hover:bg-violet-100 transition">
+                            <i class="fa-solid fa-headphones"></i> 朗讀例句
+                        </button>
+                    </div>
+                    <h3 id="choice-sentence" class="text-xl sm:text-2xl font-bold text-slate-900 leading-snug">
+                        <!-- Dynamic Blank Sentence -->
+                    </h3>
+                    <p id="choice-meaning" class="text-xs font-medium text-slate-500"></p>
+                </div>
+
+                <div id="choice-options-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-xl">
+                    <!-- Dynamic 4 Options -->
+                </div>
+
+                <div id="choice-feedback" class="hidden p-3 rounded-xl text-sm font-semibold max-w-xl w-full text-center"></div>
+            </div>
+        </section>
+
+
+        <!-- ================= PAGE 4: TEST SCORE & MISTAKE ANALYSIS ================= -->
+        <section id="page-result" class="hidden space-y-6 max-w-3xl mx-auto w-full">
+            <!-- Score Card Header -->
+            <div class="bg-gradient-to-br from-slate-900 to-indigo-950 rounded-2xl p-8 text-white text-center shadow-xl space-y-4">
+                <span class="inline-block px-3 py-1 rounded-full bg-white/10 text-indigo-300 text-xs font-semibold">
+                    測驗結束 · 成績評量報告
+                </span>
+                <div class="flex justify-center items-baseline gap-1">
+                    <span id="result-score" class="text-6xl sm:text-7xl font-extrabold text-amber-400">0</span>
+                    <span class="text-slate-300 font-bold text-xl">/ 100 分</span>
+                </div>
+                <p id="result-eval-text" class="text-sm font-medium text-slate-200 max-w-md mx-auto">
+                    <!-- Dynamic Evaluation -->
+                </p>
+                <div class="pt-2 flex justify-center gap-3">
+                    <button onclick="app.showPage('modes')" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs transition shadow-md flex items-center gap-2">
+                        <i class="fa-solid fa-rotate-left"></i> 再次練習 / 選擇其他模式
+                    </button>
+                    <button onclick="app.showPage('manager')" class="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 font-semibold text-xs transition flex items-center gap-2">
+                        <i class="fa-solid fa-list-check"></i> 回單字庫
+                    </button>
+                </div>
+            </div>
+
+            <!-- Detailed Mistake Review Container -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                        <i class="fa-solid fa-triangle-exclamation text-amber-500"></i> 錯題即時檢討與複習
+                    </h3>
+                    <span id="result-mistake-count" class="text-xs font-bold text-rose-600 bg-rose-50 px-2.5 py-1 rounded-full">共 0 題錯題</span>
+                </div>
+
+                <div id="result-analysis-list" class="space-y-3">
+                    <!-- Dynamic Mistake Cards -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Notification Toast System -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 flex items-center gap-3 px-4 py-3 rounded-xl bg-slate-900 text-white text-sm shadow-xl transition-all duration-300 opacity-0 translate-y-4 pointer-events-none">
+        <i id="toast-icon" class="fa-solid fa-circle-info text-indigo-400 text-lg"></i>
+        <span id="toast-msg">通知訊息</span>
+    </div>
+
+    <!-- Custom Unit Name Dialog Modal -->
+    <div id="unit-modal" class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-2xl space-y-4">
+            <h3 id="unit-modal-title" class="text-lg font-bold text-slate-900">建立新單元</h3>
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1">單元名稱</label>
+                <input type="text" id="unit-modal-input" placeholder="例如：Unit 3 學校與課業" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-semibold">
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="app.closeUnitModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold">取消</button>
+                <button onclick="app.confirmUnitModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm">確認送出</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Confirmation Dialog Modal (Replaces native confirm) -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl border border-slate-200 max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center gap-3 text-rose-600">
+                <div class="w-10 h-10 rounded-xl bg-rose-50 flex items-center justify-center text-lg flex-shrink-0">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <h3 class="text-base font-bold text-slate-900">確認操作</h3>
+            </div>
+            <p id="confirm-modal-message" class="text-sm text-slate-600 leading-relaxed"></p>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="app.closeConfirmModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold">取消</button>
+                <button id="confirm-modal-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm">確定刪除</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Exam Paper / Image / PDF / Word Extraction Modal (NEW FEATURE) -->
+    <div id="exam-extract-modal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl border border-slate-200 max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <!-- Modal Header -->
+            <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-base">
+                        <i class="fa-solid fa-file-circle-plus"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base sm:text-lg font-bold text-slate-900">考卷智慧擷取：匯入圖檔 / PDF / Word</h3>
+                        <p class="text-xs text-slate-500">自動抓取選擇題 <span class="font-mono font-semibold text-slate-700">(A)(B)(C)(D)</span> 選項內的英文單字</p>
+                    </div>
+                </div>
+                <button onclick="app.closeExamExtractModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="p-5 flex-1 overflow-y-auto custom-scrollbar space-y-5">
+                <!-- Upload Dropzone -->
+                <div id="exam-upload-area" class="border-2 border-dashed border-slate-300 hover:border-emerald-500 bg-slate-50/50 hover:bg-emerald-50/30 rounded-2xl p-6 text-center transition cursor-pointer" onclick="document.getElementById('exam-file-input').click()">
+                    <input type="file" id="exam-file-input" class="hidden" accept="image/jpeg,image/png,image/webp,.pdf,.docx" onchange="app.handleExamFileUpload(event)">
+                    <div class="w-12 h-12 rounded-2xl bg-white border border-slate-200 shadow-sm text-emerald-600 flex items-center justify-center text-xl mx-auto mb-3">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                    </div>
+                    <p class="text-sm font-bold text-slate-800">點擊此處選擇考卷檔案，或將檔案拖曳至此</p>
+                    <p class="text-xs text-slate-500 mt-1">支援格式：<span class="font-semibold text-slate-700">考卷照片 (.jpg, .png, .webp)</span>、<span class="font-semibold text-slate-700">PDF 試題 (.pdf)</span>、<span class="font-semibold text-slate-700">Word 試題 (.docx)</span></p>
+                </div>
+
+                <!-- Processing Status Spinner -->
+                <div id="exam-processing-box" class="hidden p-6 rounded-2xl bg-indigo-50/70 border border-indigo-100 text-center space-y-3">
+                    <i class="fa-solid fa-circle-notch fa-spin text-3xl text-indigo-600"></i>
+                    <div>
+                        <p id="exam-processing-title" class="text-sm font-bold text-indigo-900">正在解析考卷內容並擷取選項單字...</p>
+                        <p id="exam-processing-sub" class="text-xs text-indigo-600 mt-0.5">系統正在自動過濾題幹與無關介系詞，請稍候</p>
+                    </div>
+                </div>
+
+                <!-- Extracted Results Preview Table -->
+                <div id="exam-preview-section" class="hidden space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-100/80 p-3 rounded-xl">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold text-slate-800">已擷取選項單字清單 (<span id="extracted-count" class="text-emerald-600">0</span> 筆)：</span>
+                            <button type="button" onclick="app.toggleAllExtracted(true)" class="text-xs text-indigo-600 font-semibold hover:underline">全選</button>
+                            <span class="text-slate-300">|</span>
+                            <button type="button" onclick="app.toggleAllExtracted(false)" class="text-xs text-slate-500 font-semibold hover:underline">取消</button>
+                        </div>
+                        <button id="btn-ai-enrich" type="button" onclick="app.enrichExtractedWithAI()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shadow-sm flex items-center gap-1.5">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> AI 補全中文與例句
+                        </button>
+                    </div>
+
+                    <div class="border border-slate-200 rounded-xl overflow-hidden">
+                        <div class="overflow-x-auto max-h-[300px] custom-scrollbar">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead class="bg-slate-50 text-slate-500 border-b border-slate-200 sticky top-0">
+                                    <tr>
+                                        <th class="py-2.5 px-3 w-10 text-center">匯入</th>
+                                        <th class="py-2.5 px-3 w-36">英文單字</th>
+                                        <th class="py-2.5 px-3 w-40">中文意思 (可編輯)</th>
+                                        <th class="py-2.5 px-3">練習例句 (可編輯)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="extracted-list-body" class="divide-y divide-slate-100 bg-white">
+                                    <!-- Dynamic Extracted Rows -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="p-4 border-t border-slate-100 bg-slate-50 flex items-center justify-between gap-3">
+                <span class="text-xs text-slate-500">匯入目標單元：<strong id="extract-target-unit-name" class="text-slate-800">Unit 1</strong></span>
+                <div class="flex items-center gap-2">
+                    <button onclick="app.closeExamExtractModal()" class="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 text-xs font-semibold">關閉</button>
+                    <button id="btn-confirm-import-extracted" onclick="app.importExtractedWords()" disabled class="px-5 py-2 rounded-xl bg-emerald-600 disabled:bg-slate-300 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-check"></i> 確認匯入勾選單字
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Logic Javascript -->
+    <script>
+        // Configure PDF.js worker
+        if (typeof pdfjsLib !== 'undefined') {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+
+        // Default Core Preset Vocabulary Data (General / Universal)
+        const DEFAULT_UNITS = [
+            {
+                id: 'unit_1',
+                name: 'Unit 1 核心基礎詞彙',
+                words: [
+                    { id: 101, word: "Environment", meaning: "自然環境", sentence: "We must protect our natural environment." },
+                    { id: 102, word: "Challenge", meaning: "挑戰", sentence: "Climbing the mountain was a big challenge for us." },
+                    { id: 103, word: "Opportunity", meaning: "機會", sentence: "Don't miss this great opportunity to learn." },
+                    { id: 104, word: "Convenient", meaning: "方便的", sentence: "Living near the subway station is very convenient." },
+                    { id: 105, word: "Encourage", meaning: "鼓勵", sentence: "Teachers always encourage students to ask questions." },
+                    { id: 106, word: "Knowledge", meaning: "知識", sentence: "Reading books helps us gain more knowledge." }
+                ]
+            },
+            {
+                id: 'unit_2',
+                name: 'Unit 2 進階生活詞彙',
+                words: [
+                    { id: 201, word: "Government", meaning: "政府", sentence: "The government built a new park in our town." },
+                    { id: 202, word: "Experience", meaning: "經驗；體驗", sentence: "Traveling gives us valuable life experience." },
+                    { id: 203, word: "Difference", meaning: "不同；差異", sentence: "Can you tell the difference between these two pictures?" },
+                    { id: 204, word: "International", meaning: "國際的", sentence: "English is an important international language." },
+                    { id: 205, word: "Traditional", meaning: "傳統的", sentence: "We eat mooncakes on traditional Mid-Autumn Festival." },
+                    { id: 206, word: "Population", meaning: "人口", sentence: "The city has a large and growing population." }
+                ]
+            }
+        ];
+
+        // Common English stop-words to exclude when heuristic-parsing exam options
+        const STOP_WORDS = new Set([
+            'the', 'and', 'for', 'are', 'but', 'not', 'you', 'all', 'any', 'can', 'had', 'her', 'was', 'one',
+            'our', 'out', 'day', 'get', 'has', 'him', 'his', 'how', 'man', 'new', 'now', 'old', 'see', 'two',
+            'way', 'who', 'boy', 'did', 'its', 'let', 'put', 'say', 'she', 'too', 'use', 'with', 'from', 'that',
+            'this', 'have', 'they', 'will', 'what', 'when', 'where', 'which', 'their', 'there', 'about', 'would',
+            'could', 'should', 'into', 'over', 'after', 'before', 'between', 'under', 'again', 'further', 'then',
+            'once', 'here', 'why', 'both', 'each', 'few', 'more', 'most', 'other', 'some', 'such', 'only', 'own',
+            'same', 'than', 'very', 'just', 'because', 'while', 'during', 'through', 'above', 'below', 'being'
+        ]);
+
+        // Main Application Engine Class
+        class WordApp {
+            constructor() {
+                this.units = [];
+                this.currentManagerUnitId = null;
+                this.selectedPracticeUnitIds = [];
+
+                this.activeMode = null; // 'match', 'spelling', 'choice'
+                this.activeType = null; // 'practice', 'test'
+                this.currentGameQuestions = [];
+                this.currentQuestionIndex = 0;
+                this.userAnswers = [];
+                this.selectedMatchCard = null;
+                this.pendingModalAction = null; // 'create' or 'rename'
+                this.extractedCandidates = []; // Items parsed from exam image/PDF/Word
+
+                this.init();
+            }
+
+            init() {
+                this.loadFromLocalStorage();
+                if (!this.units || this.units.length === 0) {
+                    this.units = JSON.parse(JSON.stringify(DEFAULT_UNITS));
+                    this.saveToLocalStorage();
+                }
+
+                this.currentManagerUnitId = this.units[0].id;
+                this.selectedPracticeUnitIds = this.units.map(u => u.id);
+
+                this.renderManagerUnitSelect();
+                this.renderVocabTable();
+                this.updateStats();
+
+                // Enter Key Binding for Spelling Input
+                const spellingInput = document.getElementById('spelling-input');
+                if (spellingInput) {
+                    spellingInput.addEventListener('keypress', (e) => {
+                        if (e.key === 'Enter') this.submitSpelling();
+                    });
+                }
+
+                // Drag & drop support for exam upload area
+                const uploadArea = document.getElementById('exam-upload-area');
+                if (uploadArea) {
+                    uploadArea.addEventListener('dragover', (e) => {
+                        e.preventDefault();
+                        uploadArea.classList.add('border-emerald-500', 'bg-emerald-50/40');
+                    });
+                    uploadArea.addEventListener('dragleave', () => {
+                        uploadArea.classList.remove('border-emerald-500', 'bg-emerald-50/40');
+                    });
+                    uploadArea.addEventListener('drop', (e) => {
+                        e.preventDefault();
+                        uploadArea.classList.remove('border-emerald-500', 'bg-emerald-50/40');
+                        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                            this.processExamFile(e.dataTransfer.files[0]);
+                        }
+                    });
+                }
+            }
+
+            // LocalStorage Management
+            saveToLocalStorage() {
+                try {
+                    localStorage.setItem('vocab_learning_units_v2', JSON.stringify(this.units));
+                } catch (e) {
+                    console.error("LocalStorage save failed", e);
+                }
+            }
+
+            loadFromLocalStorage() {
+                try {
+                    const data = localStorage.getItem('vocab_learning_units_v2') || localStorage.getItem('vocab_learning_units');
+                    if (data) {
+                        this.units = JSON.parse(data);
+                    }
+                } catch (e) {
+                    console.error("LocalStorage load failed", e);
+                }
+            }
+
+            // Web Speech API Voice Synthesis
+            speak(text) {
+                if (!text) return;
+                if (!('speechSynthesis' in window)) {
+                    this.showToast('您的瀏覽器不支援語音朗讀功能的音訊輸出', 'warning');
+                    return;
+                }
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'en-US';
+                utterance.rate = 0.9;
+                window.speechSynthesis.speak(utterance);
+            }
+
+            escapeJsStr(str) {
+                if (!str) return '';
+                return str.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;').replace(/\r?\n/g, ' ');
+            }
+
+            // Toast System
+            showToast(msg, type = 'info') {
+                const toast = document.getElementById('toast');
+                const toastMsg = document.getElementById('toast-msg');
+                const toastIcon = document.getElementById('toast-icon');
+
+                toastMsg.innerText = msg;
+                if (type === 'success') toastIcon.className = "fa-solid fa-circle-check text-emerald-400 text-lg";
+                else if (type === 'warning') toastIcon.className = "fa-solid fa-triangle-exclamation text-amber-400 text-lg";
+                else toastIcon.className = "fa-solid fa-circle-info text-indigo-400 text-lg";
+
+                toast.classList.remove('opacity-0', 'translate-y-4', 'pointer-events-none');
+                setTimeout(() => {
+                    toast.classList.add('opacity-0', 'translate-y-4', 'pointer-events-none');
+                }, 3200);
+            }
+
+            // Custom Confirm Modal (No native confirm())
+            showConfirmModal(message, onConfirm) {
+                const modal = document.getElementById('confirm-modal');
+                document.getElementById('confirm-modal-message').innerText = message;
+                const confirmBtn = document.getElementById('confirm-modal-btn');
+                confirmBtn.onclick = () => {
+                    this.closeConfirmModal();
+                    onConfirm();
+                };
+                modal.classList.remove('hidden');
+            }
+
+            closeConfirmModal() {
+                document.getElementById('confirm-modal').classList.add('hidden');
+            }
+
+            // Single Page Navigation
+            showPage(pageId) {
+                ['manager', 'modes', 'game', 'result'].forEach(p => {
+                    document.getElementById(`page-${p}`).classList.add('hidden');
+                });
+                document.getElementById(`page-${pageId}`).classList.remove('hidden');
+
+                document.querySelectorAll('.nav-btn').forEach(btn => {
+                    btn.className = "nav-btn px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors flex items-center gap-2";
+                });
+
+                if (pageId === 'manager') {
+                    const btn = document.getElementById('nav-manager');
+                    if (btn) btn.className = "nav-btn px-4 py-2 rounded-xl text-sm font-semibold transition-colors text-indigo-600 bg-indigo-50 flex items-center gap-2";
+                    this.renderVocabTable();
+                    this.updateStats();
+                } else if (pageId === 'modes') {
+                    const btn = document.getElementById('nav-modes');
+                    if (btn) btn.className = "nav-btn px-4 py-2 rounded-xl text-sm font-semibold transition-colors text-indigo-600 bg-indigo-50 flex items-center gap-2";
+                    this.renderUnitCheckboxes();
+                }
+            }
+
+            toggleMobileMenu() {
+                const menu = document.getElementById('mobile-menu');
+                menu.classList.toggle('hidden');
+            }
+
+            // Unit Manager & Switcher Operations
+            getCurrentUnit() {
+                return this.units.find(u => u.id === this.currentManagerUnitId) || this.units[0];
+            }
+
+            switchManagerUnit(unitId) {
+                this.currentManagerUnitId = unitId;
+                this.renderVocabTable();
+                this.updateStats();
+            }
+
+            renderManagerUnitSelect() {
+                const select = document.getElementById('manager-unit-select');
+                if (!select) return;
+                select.innerHTML = this.units.map(u => `
+                    <option value="${u.id}" ${u.id === this.currentManagerUnitId ? 'selected' : ''}>
+                        ${this.escapeHtml(u.name)} (${u.words.length}字)
+                    </option>
+                `).join('');
+            }
+
+            // Modal Handlers for Creating & Renaming Units
+            openCreateUnitModal() {
+                this.pendingModalAction = 'create';
+                document.getElementById('unit-modal-title').innerText = '建立新單元';
+                const input = document.getElementById('unit-modal-input');
+                input.value = `Unit ${this.units.length + 1}`;
+                document.getElementById('unit-modal').classList.remove('hidden');
+                setTimeout(() => input.focus(), 100);
+            }
+
+            openRenameUnitModal() {
+                const current = this.getCurrentUnit();
+                if (!current) return;
+                this.pendingModalAction = 'rename';
+                document.getElementById('unit-modal-title').innerText = '重命名單元';
+                const input = document.getElementById('unit-modal-input');
+                input.value = current.name;
+                document.getElementById('unit-modal').classList.remove('hidden');
+                setTimeout(() => input.focus(), 100);
+            }
+
+            closeUnitModal() {
+                document.getElementById('unit-modal').classList.add('hidden');
+                this.pendingModalAction = null;
+            }
+
+            confirmUnitModal() {
+                const inputVal = document.getElementById('unit-modal-input').value.trim();
+                if (!inputVal) {
+                    this.showToast('請輸入單元名稱！', 'warning');
+                    return;
+                }
+
+                if (this.pendingModalAction === 'create') {
+                    const newId = 'unit_' + Date.now();
+                    this.units.push({
+                        id: newId,
+                        name: inputVal,
+                        words: []
+                    });
+                    this.currentManagerUnitId = newId;
+                    if (!this.selectedPracticeUnitIds.includes(newId)) {
+                        this.selectedPracticeUnitIds.push(newId);
+                    }
+                    this.saveToLocalStorage();
+                    this.renderManagerUnitSelect();
+                    this.renderVocabTable();
+                    this.updateStats();
+                    this.showToast('成功建立並切換至新單元！', 'success');
+                } else if (this.pendingModalAction === 'rename') {
+                    const current = this.getCurrentUnit();
+                    if (current) {
+                        current.name = inputVal;
+                        this.saveToLocalStorage();
+                        this.renderManagerUnitSelect();
+                        this.showToast('單元名稱已更新！', 'success');
+                    }
+                }
+
+                this.closeUnitModal();
+            }
+
+            deleteCurrentUnit() {
+                if (this.units.length <= 1) {
+                    this.showToast('至少需保留一個單元！', 'warning');
+                    return;
+                }
+                const current = this.getCurrentUnit();
+                this.showConfirmModal(`確定要刪除「${current.name}」及其內部所有單字嗎？此動作無法復原。`, () => {
+                    this.units = this.units.filter(u => u.id !== current.id);
+                    this.selectedPracticeUnitIds = this.selectedPracticeUnitIds.filter(id => id !== current.id);
+                    this.currentManagerUnitId = this.units[0].id;
+                    this.saveToLocalStorage();
+                    this.renderManagerUnitSelect();
+                    this.renderVocabTable();
+                    this.updateStats();
+                    this.showToast('已刪除該單元', 'info');
+                });
+            }
+
+            loadPresetUnits() {
+                this.units = JSON.parse(JSON.stringify(DEFAULT_UNITS));
+                this.currentManagerUnitId = this.units[0].id;
+                this.selectedPracticeUnitIds = this.units.map(u => u.id);
+                this.saveToLocalStorage();
+                this.renderManagerUnitSelect();
+                this.renderVocabTable();
+                this.updateStats();
+                this.showToast('已重載預設單元庫與範例！', 'success');
+            }
+
+            // ================= EXAM IMAGE / PDF / WORD EXTRACTION ENGINE =================
+            openExamExtractModal() {
+                const currentUnit = this.getCurrentUnit();
+                document.getElementById('extract-target-unit-name').innerText = currentUnit ? currentUnit.name : '當前單元';
+                document.getElementById('exam-file-input').value = '';
+                document.getElementById('exam-processing-box').classList.add('hidden');
+                document.getElementById('exam-preview-section').classList.add('hidden');
+                document.getElementById('btn-confirm-import-extracted').disabled = true;
+                this.extractedCandidates = [];
+                document.getElementById('exam-extract-modal').classList.remove('hidden');
+            }
+
+            closeExamExtractModal() {
+                document.getElementById('exam-extract-modal').classList.add('hidden');
+            }
+
+            handleExamFileUpload(event) {
+                const file = event.target.files[0];
+                if (!file) return;
+                this.processExamFile(file);
+            }
+
+            async processExamFile(file) {
+                const processingBox = document.getElementById('exam-processing-box');
+                const processingTitle = document.getElementById('exam-processing-title');
+                const processingSub = document.getElementById('exam-processing-sub');
+                const previewSection = document.getElementById('exam-preview-section');
+
+                previewSection.classList.add('hidden');
+                processingBox.classList.remove('hidden');
+
+                const fileName = file.name.toLowerCase();
+
+                try {
+                    if (file.type.startsWith('image/') || /\.(jpg|jpeg|png|webp)$/i.test(fileName)) {
+                        processingTitle.innerText = '正在透過 AI 視覺辨識考卷圖片中的選項單字...';
+                        processingSub.innerText = '自動過濾題幹文字，擷取 (A)(B)(C)(D) 選項詞彙並生成中文與例句';
+                        await this.extractFromImageWithGemini(file);
+                    } else if (fileName.endsWith('.pdf') || file.type === 'application/pdf') {
+                        processingTitle.innerText = '正在解析 PDF 試題電子檔...';
+                        processingSub.innerText = '提取頁面文字並自動偵測選擇題選項單字';
+                        const rawText = await this.extractTextFromPDF(file);
+                        await this.parseAndEnrichExamText(rawText);
+                    } else if (fileName.endsWith('.docx')) {
+                        processingTitle.innerText = '正在解析 Word (.docx) 試題電子檔...';
+                        processingSub.innerText = '提取文件段落並自動偵測選擇題選項單字';
+                        const rawText = await this.extractTextFromDocx(file);
+                        await this.parseAndEnrichExamText(rawText);
+                    } else {
+                        processingBox.classList.add('hidden');
+                        this.showToast('不支援的檔案格式，請上傳圖片、PDF 或 .docx 檔', 'warning');
+                        return;
+                    }
+                } catch (err) {
+                    console.error('Exam file processing error:', err);
+                    processingBox.classList.add('hidden');
+                    this.showToast('解析檔案時發生錯誤，請確認檔案是否損毀或受密碼保護', 'warning');
+                }
+            }
+
+            // Extract text from PDF using PDF.js
+            async extractTextFromPDF(file) {
+                const arrayBuffer = await file.arrayBuffer();
+                const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                let fullText = '';
+                for (let i = 1; i <= pdf.numPages; i++) {
+                    const page = await pdf.getPage(i);
+                    const textContent = await page.getTextContent();
+                    const pageStr = textContent.items.map(item => item.str).join(' ');
+                    fullText += pageStr + '\n';
+                }
+                return fullText;
+            }
+
+            // Extract text from Word (.docx) using Mammoth.js
+            async extractTextFromDocx(file) {
+                const arrayBuffer = await file.arrayBuffer();
+                const result = await mammoth.extractRawText({ arrayBuffer: arrayBuffer });
+                return result.value || '';
+            }
+
+            // Heuristic regex parser to extract English words inside multiple-choice options (A)(B)(C)(D)
+            extractOptionWordsHeuristic(text) {
+                const foundWords = new Map();
+                // Match patterns like (A) word, [A] word, A. word, A) word, ① word
+                const optionRegex = /(?:\([A-Da-d]\)|\[[A-Da-d]\]|\b[A-Da-d][\.\)])\s*([A-Za-z][A-Za-z\-]{2,24})/g;
+                let match;
+                while ((match = optionRegex.exec(text)) !== null) {
+                    const rawWord = match[1].trim();
+                    const lower = rawWord.toLowerCase();
+                    if (!STOP_WORDS.has(lower) && !foundWords.has(lower)) {
+                        // Capitalize first letter nicely
+                        const formatted = rawWord.charAt(0).toUpperCase() + rawWord.slice(1).toLowerCase();
+                        foundWords.set(lower, formatted);
+                    }
+                }
+
+                // Fallback: if no standard (A)(B)(C)(D) markers found, extract unique alphabetic words > 4 chars
+                if (foundWords.size === 0) {
+                    const fallbackRegex = /\b([A-Za-z]{5,22})\b/g;
+                    while ((match = fallbackRegex.exec(text)) !== null) {
+                        const rawWord = match[1].trim();
+                        const lower = rawWord.toLowerCase();
+                        if (!STOP_WORDS.has(lower) && !foundWords.has(lower)) {
+                            const formatted = rawWord.charAt(0).toUpperCase() + rawWord.slice(1).toLowerCase();
+                            foundWords.set(lower, formatted);
+                        }
+                        if (foundWords.size >= 40) break;
+                    }
+                }
+
+                return Array.from(foundWords.values());
+            }
+
+            // Parse text from PDF/Word and optionally enrich via Gemini API
+            async parseAndEnrichExamText(rawText) {
+                const words = this.extractOptionWordsHeuristic(rawText);
+                if (words.length === 0) {
+                    document.getElementById('exam-processing-box').classList.add('hidden');
+                    this.showToast('未能從檔案中偵測到英文單字，請確認檔案內容包含可選取文字', 'warning');
+                    return;
+                }
+
+                this.extractedCandidates = words.slice(0, 50).map((w, idx) => ({
+                    tempId: idx + 1,
+                    selected: true,
+                    word: w,
+                    meaning: '',
+                    sentence: `We learned the word "${w.toLowerCase()}" from the exam paper.`
+                }));
+
+                // Automatically try AI enrichment for Chinese meanings & natural sentences
+                await this.enrichExtractedWithAI(true);
+            }
+
+            // Call Gemini Vision API to extract option words from exam image
+            async extractFromImageWithGemini(file) {
+                const base64Data = await this.fileToBase64(file);
+                const mimeType = file.type || 'image/jpeg';
+                const apiKey = ""; // Runtime-injected key
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+                const prompt = `請仔細檢視這張英文考卷或講義圖片。
+請「只擷取選擇題選項（例如 (A) (B) (C) (D) 或 A. B. C. D.）中的核心英文單字」，排除題幹句子與過於簡單的介系詞/代名詞（如 in, on, at, the, is, are 等）。
+針對每個擷取出的英文單字，請提供：
+1. word: 英文單字原型（首字母大寫）
+2. meaning: 繁體中文意思（簡潔準確）
+3. sentence: 一句適合學生練習的自然英文例句（必須包含該單字）`;
+
+                const payload = {
+                    contents: [{
+                        role: "user",
+                        parts: [
+                            { text: prompt },
+                            { inlineData: { mimeType: mimeType, data: base64Data } }
+                        ]
+                    }],
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "ARRAY",
+                            items: {
+                                type: "OBJECT",
+                                properties: {
+                                    word: { type: "STRING" },
+                                    meaning: { type: "STRING" },
+                                    sentence: { type: "STRING" }
+                                },
+                                required: ["word", "meaning", "sentence"]
+                            }
+                        }
+                    }
+                };
+
+                try {
+                    const response = await this.fetchWithRetry(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const result = await response.json();
+                    const jsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (jsonText) {
+                        const parsed = JSON.parse(jsonText);
+                        this.extractedCandidates = parsed.map((item, idx) => ({
+                            tempId: idx + 1,
+                            selected: true,
+                            word: (item.word || '').trim(),
+                            meaning: (item.meaning || '').trim(),
+                            sentence: (item.sentence || '').trim()
+                        })).filter(x => x.word);
+                    }
+                } catch (e) {
+                    console.warn("Gemini Vision call fallback:", e);
+                    this.showToast('圖片辨識連線忙碌中，請稍後再試或改用 PDF/Word 匯入', 'warning');
+                }
+
+                document.getElementById('exam-processing-box').classList.add('hidden');
+                if (this.extractedCandidates.length > 0) {
+                    this.renderExtractedPreview();
+                    this.showToast(`成功辨識出 ${this.extractedCandidates.length} 個選項單字！`, 'success');
+                } else {
+                    this.showToast('圖片中未辨識到選擇題選項單字，請換一張更清晰的照片', 'warning');
+                }
+            }
+
+            // Enrich extracted English words with Traditional Chinese meanings and example sentences via Gemini
+            async enrichExtractedWithAI(isInitialLoad = false) {
+                if (this.extractedCandidates.length === 0) return;
+
+                const processingBox = document.getElementById('exam-processing-box');
+                const processingTitle = document.getElementById('exam-processing-title');
+                const processingSub = document.getElementById('exam-processing-sub');
+
+                processingTitle.innerText = '正在為擷取的單字自動生成繁體中文與練習例句...';
+                processingSub.innerText = `共 ${this.extractedCandidates.length} 個單字，完成後可自由勾選與微調`;
+                processingBox.classList.remove('hidden');
+
+                const wordList = this.extractedCandidates.map(c => c.word);
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+                const prompt = `請為以下英文單字清單提供「繁體中文意思」與「一句自然實用的英文例句（句中須包含該單字）」：
+單字清單：${JSON.stringify(wordList)}`;
+
+                const payload = {
+                    contents: [{ parts: [{ text: prompt }] }],
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "ARRAY",
+                            items: {
+                                type: "OBJECT",
+                                properties: {
+                                    word: { type: "STRING" },
+                                    meaning: { type: "STRING" },
+                                    sentence: { type: "STRING" }
+                                },
+                                required: ["word", "meaning", "sentence"]
+                            }
+                        }
+                    }
+                };
+
+                try {
+                    const response = await this.fetchWithRetry(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const result = await response.json();
+                    const jsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (jsonText) {
+                        const enrichedList = JSON.parse(jsonText);
+                        const map = new Map();
+                        enrichedList.forEach(item => {
+                            if (item.word) map.set(item.word.toLowerCase().trim(), item);
+                        });
+
+                        this.extractedCandidates.forEach(cand => {
+                            const match = map.get(cand.word.toLowerCase());
+                            if (match) {
+                                cand.meaning = match.meaning || cand.meaning;
+                                cand.sentence = match.sentence || cand.sentence;
+                            }
+                        });
+                        if (!isInitialLoad) {
+                            this.showToast('已完成 AI 中文與例句補全！', 'success');
+                        }
+                    }
+                } catch (e) {
+                    console.warn("AI enrichment fallback (manual edit still available):", e);
+                    if (!isInitialLoad) {
+                        this.showToast('目前無法自動連線補全，您可直接在下方表格手動輸入中文意思', 'info');
+                    }
+                }
+
+                processingBox.classList.add('hidden');
+                this.renderExtractedPreview();
+                if (isInitialLoad) {
+                    this.showToast(`已從考卷擷取 ${this.extractedCandidates.length} 個選項單字！`, 'success');
+                }
+            }
+
+            renderExtractedPreview() {
+                const previewSection = document.getElementById('exam-preview-section');
+                const tbody = document.getElementById('extracted-list-body');
+                const countEl = document.getElementById('extracted-count');
+                const importBtn = document.getElementById('btn-confirm-import-extracted');
+
+                previewSection.classList.remove('hidden');
+                countEl.innerText = this.extractedCandidates.length;
+                importBtn.disabled = this.extractedCandidates.filter(c => c.selected).length === 0;
+
+                tbody.innerHTML = this.extractedCandidates.map((item, index) => `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-2 px-3 text-center">
+                            <input type="checkbox" ${item.selected ? 'checked' : ''} onchange="app.updateExtractedField(${index}, 'selected', this.checked)" class="w-4 h-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500">
+                        </td>
+                        <td class="py-2 px-3">
+                            <input type="text" value="${this.escapeHtml(item.word)}" onchange="app.updateExtractedField(${index}, 'word', this.value)" class="w-full px-2 py-1 rounded border border-slate-200 font-bold text-slate-900 focus:border-indigo-500 focus:outline-none">
+                        </td>
+                        <td class="py-2 px-3">
+                            <input type="text" value="${this.escapeHtml(item.meaning)}" placeholder="請輸入中文意思" onchange="app.updateExtractedField(${index}, 'meaning', this.value)" class="w-full px-2 py-1 rounded border border-slate-200 text-slate-700 focus:border-indigo-500 focus:outline-none">
+                        </td>
+                        <td class="py-2 px-3">
+                            <input type="text" value="${this.escapeHtml(item.sentence)}" onchange="app.updateExtractedField(${index}, 'sentence', this.value)" class="w-full px-2 py-1 rounded border border-slate-200 text-slate-500 focus:border-indigo-500 focus:outline-none">
+                        </td>
+                    </tr>
+                `).join('');
+            }
+
+            updateExtractedField(index, field, value) {
+                if (!this.extractedCandidates[index]) return;
+                this.extractedCandidates[index][field] = value;
+                if (field === 'selected') {
+                    const selectedCount = this.extractedCandidates.filter(c => c.selected).length;
+                    document.getElementById('btn-confirm-import-extracted').disabled = selectedCount === 0;
+                }
+            }
+
+            toggleAllExtracted(state) {
+                this.extractedCandidates.forEach(c => c.selected = state);
+                this.renderExtractedPreview();
+            }
+
+            importExtractedWords() {
+                const selectedItems = this.extractedCandidates.filter(c => c.selected && c.word.trim());
+                if (selectedItems.length === 0) {
+                    this.showToast('請至少勾選一個單字！', 'warning');
+                    return;
+                }
+
+                const currentUnit = this.getCurrentUnit();
+                let addedCount = 0;
+
+                // Reverse so first item appears at top when unshifted
+                [...selectedItems].reverse().forEach(item => {
+                    const cleanWord = item.word.trim();
+                    const cleanMeaning = item.meaning.trim() || '(待補充中文)';
+                    const cleanSentence = item.sentence.trim() || `We use ${cleanWord} in daily life.`;
+
+                    currentUnit.words.unshift({
+                        id: Date.now() + Math.random(),
+                        word: cleanWord,
+                        meaning: cleanMeaning,
+                        sentence: cleanSentence
+                    });
+                    addedCount++;
+                });
+
+                this.saveToLocalStorage();
+                this.renderManagerUnitSelect();
+                this.renderVocabTable();
+                this.updateStats();
+                this.closeExamExtractModal();
+                this.showToast(`成功將 ${addedCount} 個考卷單字匯入「${currentUnit.name}」！`, 'success');
+            }
+
+            fileToBase64(file) {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                        const result = reader.result;
+                        const base64 = result.split(',')[1];
+                        resolve(base64);
+                    };
+                    reader.onerror = reject;
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            async fetchWithRetry(url, options, retries = 3, delay = 1000) {
+                for (let i = 0; i < retries; i++) {
+                    try {
+                        const response = await fetch(url, options);
+                        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                        return response;
+                    } catch (err) {
+                        if (i === retries - 1) throw err;
+                        await new Promise(res => setTimeout(res, delay * Math.pow(2, i)));
+                    }
+                }
+            }
+
+            // Export & Import Backup JSON
+            exportBackupJSON() {
+                const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(this.units, null, 2));
+                const downloadAnchor = document.createElement('a');
+                downloadAnchor.setAttribute("href", dataStr);
+                downloadAnchor.setAttribute("download", `vocab_backup_${new Date().toISOString().slice(0,10)}.json`);
+                document.body.appendChild(downloadAnchor);
+                downloadAnchor.click();
+                downloadAnchor.remove();
+                this.showToast('已成功下載 JSON 備份檔！', 'success');
+            }
+
+            importBackupJSON(event) {
+                const file = event.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const parsed = JSON.parse(e.target.result);
+                        if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].words) {
+                            this.units = parsed;
+                            this.currentManagerUnitId = this.units[0].id;
+                            this.selectedPracticeUnitIds = this.units.map(u => u.id);
+                            this.saveToLocalStorage();
+                            this.renderManagerUnitSelect();
+                            this.renderVocabTable();
+                            this.updateStats();
+                            this.showToast('匯入 JSON 成功！', 'success');
+                        } else {
+                            this.showToast('JSON 格式無效', 'warning');
+                        }
+                    } catch (err) {
+                        this.showToast('無法解析此 JSON 檔案', 'warning');
+                    }
+                };
+                reader.readAsText(file);
+            }
+
+            // Form tab toggling
+            switchInputTab(tab) {
+                const singleBtn = document.getElementById('tab-single-btn');
+                const batchBtn = document.getElementById('tab-batch-btn');
+                const singleForm = document.getElementById('form-single-input');
+                const batchForm = document.getElementById('form-batch-input');
+
+                if (tab === 'single') {
+                    singleBtn.className = "pb-3 px-3 text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 flex items-center gap-2";
+                    batchBtn.className = "pb-3 px-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center gap-2";
+                    singleForm.classList.remove('hidden');
+                    batchForm.classList.add('hidden');
+                } else {
+                    batchBtn.className = "pb-3 px-3 text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 flex items-center gap-2";
+                    singleBtn.className = "pb-3 px-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center gap-2";
+                    batchForm.classList.remove('hidden');
+                    singleForm.classList.add('hidden');
+                }
+            }
+
+            handleSingleAdd(e) {
+                e.preventDefault();
+                const wordInput = document.getElementById('input-word');
+                const meaningInput = document.getElementById('input-meaning');
+                const sentenceInput = document.getElementById('input-sentence');
+
+                const word = wordInput.value.trim();
+                const meaning = meaningInput.value.trim();
+                const sentence = sentenceInput.value.trim();
+
+                if (!word || !meaning) return;
+
+                const currentUnit = this.getCurrentUnit();
+                currentUnit.words.unshift({
+                    id: Date.now(),
+                    word,
+                    meaning,
+                    sentence: sentence || `We use ${word} in daily life.`
+                });
+
+                this.saveToLocalStorage();
+                this.renderManagerUnitSelect();
+                this.renderVocabTable();
+                this.updateStats();
+                wordInput.value = '';
+                meaningInput.value = '';
+                sentenceInput.value = '';
+                this.showToast('單字已新增！', 'success');
+            }
+
+            handleBatchAdd(e) {
+                e.preventDefault();
+                const batchText = document.getElementById('input-batch-text').value.trim();
+                if (!batchText) return;
+
+                const currentUnit = this.getCurrentUnit();
+                const lines = batchText.split('\n');
+                let count = 0;
+                lines.forEach(line => {
+                    const parts = line.split(/[,，\t]|\s{2,}/);
+                    if (parts.length >= 2) {
+                        const word = parts[0].trim();
+                        const meaning = parts[1].trim();
+                        if (word && meaning) {
+                            currentUnit.words.unshift({
+                                id: Date.now() + Math.random(),
+                                word,
+                                meaning,
+                                sentence: `We use ${word} in daily life.`
+                            });
+                            count++;
+                        }
+                    } else if (line.trim().includes(' ')) {
+                        const firstSpaceIdx = line.trim().indexOf(' ');
+                        const word = line.trim().substring(0, firstSpaceIdx).trim();
+                        const meaning = line.trim().substring(firstSpaceIdx + 1).trim();
+                        if (word && meaning) {
+                            currentUnit.words.unshift({
+                                id: Date.now() + Math.random(),
+                                word,
+                                meaning,
+                                sentence: `We use ${word} in daily life.`
+                            });
+                            count++;
+                        }
+                    }
+                });
+
+                this.saveToLocalStorage();
+                this.renderManagerUnitSelect();
+                this.renderVocabTable();
+                this.updateStats();
+                document.getElementById('input-batch-text').value = '';
+                this.showToast(`成功匯入 ${count} 個單字！`, 'success');
+            }
+
+            deleteVocab(id) {
+                const currentUnit = this.getCurrentUnit();
+                currentUnit.words = currentUnit.words.filter(item => item.id !== id);
+                this.saveToLocalStorage();
+                this.renderManagerUnitSelect();
+                this.renderVocabTable();
+                this.updateStats();
+                this.showToast('已刪除單字', 'info');
+            }
+
+            renderVocabTable() {
+                const tbody = document.getElementById('vocab-list-body');
+                const emptyState = document.getElementById('vocab-empty-state');
+                const table = document.getElementById('vocab-table');
+                const tableCount = document.getElementById('table-count');
+
+                const currentUnit = this.getCurrentUnit();
+                const vocabList = currentUnit ? currentUnit.words : [];
+
+                if (tableCount) tableCount.innerText = vocabList.length;
+
+                if (vocabList.length === 0) {
+                    if (emptyState) emptyState.classList.remove('hidden');
+                    if (table) table.classList.add('hidden');
+                    return;
+                }
+
+                if (emptyState) emptyState.classList.add('hidden');
+                if (table) table.classList.remove('hidden');
+
+                if (tbody) {
+                    tbody.innerHTML = vocabList.map(v => `
+                        <tr class="hover:bg-slate-50/80 transition-colors">
+                            <td class="py-3 px-3 font-semibold text-slate-900">
+                                <div class="flex items-center gap-2">
+                                    <span>${this.escapeHtml(v.word)}</span>
+                                    <button type="button" onclick="app.speak('${this.escapeJsStr(v.word)}')" title="聽單字發音" class="text-slate-400 hover:text-indigo-600 text-xs p-1 transition">
+                                        <i class="fa-solid fa-volume-high"></i>
+                                    </button>
+                                </div>
+                            </td>
+                            <td class="py-3 px-3 text-slate-600">${this.escapeHtml(v.meaning)}</td>
+                            <td class="py-3 px-3 text-xs text-slate-500">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div class="flex items-center gap-1.5 min-w-0">
+                                        <button type="button" onclick="app.speak('${this.escapeJsStr(v.sentence || `We use ${v.word} in daily life.`)}')" title="朗讀例句" class="text-slate-400 hover:text-emerald-600 text-xs p-1 flex-shrink-0 transition">
+                                            <i class="fa-solid fa-headphones"></i>
+                                        </button>
+                                        <span class="truncate max-w-[160px] sm:max-w-xs italic">${this.escapeHtml(v.sentence || '-')}</span>
+                                    </div>
+                                    <button type="button" onclick="app.deleteVocab(${v.id})" class="text-slate-400 hover:text-rose-500 p-1 transition flex-shrink-0" title="刪除此單字">
+                                        <i class="fa-solid fa-trash-can"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    `).join('');
+                }
+            }
+
+            updateStats() {
+                const currentUnit = this.getCurrentUnit();
+                const currentCount = currentUnit ? currentUnit.words.length : 0;
+                const totalCount = this.units.reduce((acc, u) => acc + u.words.length, 0);
+
+                const countEl = document.getElementById('stat-vocab-count');
+                const unitCountEl = document.getElementById('stat-unit-count');
+
+                if (countEl) countEl.innerText = `${currentCount} / ${totalCount}`;
+                if (unitCountEl) unitCountEl.innerText = `${this.units.length} 個單元`;
+            }
+
+            // Practice Range Multi-checkbox logic
+            renderUnitCheckboxes() {
+                const container = document.getElementById('unit-checkbox-container');
+                if (!container) return;
+
+                container.innerHTML = this.units.map(u => {
+                    const isChecked = this.selectedPracticeUnitIds.includes(u.id);
+                    return `
+                        <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 hover:border-indigo-500 bg-slate-50/50 cursor-pointer transition">
+                            <div class="flex items-center gap-2.5">
+                                <input type="checkbox" value="${u.id}" ${isChecked ? 'checked' : ''} onchange="app.handleUnitCheckboxChange(this)" class="w-4 h-4 text-indigo-600 rounded focus:ring-indigo-500 border-slate-300">
+                                <span class="text-xs font-bold text-slate-800">${this.escapeHtml(u.name)}</span>
+                            </div>
+                            <span class="text-xs font-semibold text-slate-400 bg-white px-2 py-0.5 rounded-full border border-slate-100">${u.words.length} 字</span>
+                        </label>
+                    `;
+                }).join('');
+
+                this.calculateRangeTotal();
+            }
+
+            handleUnitCheckboxChange(checkbox) {
+                const unitId = checkbox.value;
+                if (checkbox.checked) {
+                    if (!this.selectedPracticeUnitIds.includes(unitId)) {
+                        this.selectedPracticeUnitIds.push(unitId);
+                    }
+                } else {
+                    this.selectedPracticeUnitIds = this.selectedPracticeUnitIds.filter(id => id !== unitId);
+                }
+                this.calculateRangeTotal();
+            }
+
+            toggleSelectAllUnits(selectAll) {
+                if (selectAll) {
+                    this.selectedPracticeUnitIds = this.units.map(u => u.id);
+                } else {
+                    this.selectedPracticeUnitIds = [];
+                }
+                this.renderUnitCheckboxes();
+            }
+
+            getSelectedRangeVocab() {
+                let list = [];
+                this.units.forEach(u => {
+                    if (this.selectedPracticeUnitIds.includes(u.id)) {
+                        list = list.concat(u.words);
+                    }
+                });
+                return list;
+            }
+
+            calculateRangeTotal() {
+                const list = this.getSelectedRangeVocab();
+                const totalEl = document.getElementById('range-total-count');
+                const warningEl = document.getElementById('range-warning-hint');
+
+                if (totalEl) totalEl.innerText = list.length;
+                if (warningEl) {
+                    if (list.length < 4) warningEl.classList.remove('hidden');
+                    else warningEl.classList.add('hidden');
+                }
+            }
+
+            // Activity Logic & Engine
+            startActivity(mode, type) {
+                const selectedVocab = this.getSelectedRangeVocab();
+
+                if (selectedVocab.length < 4) {
+                    this.showToast('選取範圍內的單字量少於 4 個，請多勾選單元！', 'warning');
+                    return;
+                }
+
+                this.activeMode = mode;
+                this.activeType = type;
+                this.currentQuestionIndex = 0;
+                this.userAnswers = [];
+
+                const modeTitles = {
+                    match: '英中雙向配對',
+                    spelling: '首字提示填空拼字',
+                    choice: '情境挖空四選一'
+                };
+                document.getElementById('active-mode-title').innerText = modeTitles[mode];
+                const badge = document.getElementById('active-type-badge');
+                badge.innerText = type === 'test' ? '測驗模式 (10題滿分制)' : '自主練習模式';
+                badge.className = type === 'test' 
+                    ? 'ml-2 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-600 border border-rose-200'
+                    : 'ml-2 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200';
+
+                let sampleSize = type === 'test' ? 10 : selectedVocab.length;
+                let pool = this.shuffle(selectedVocab);
+
+                this.currentGameQuestions = [];
+                for(let i = 0; i < sampleSize; i++) {
+                    this.currentGameQuestions.push(pool[i % pool.length]);
+                }
+
+                this.showPage('game');
+                ['match', 'spelling', 'choice'].forEach(v => document.getElementById(`view-${v}`).classList.add('hidden'));
+                document.getElementById(`view-${mode}`).classList.remove('hidden');
+
+                this.renderCurrentQuestion();
+            }
+
+            updateProgress() {
+                const total = this.currentGameQuestions.length;
+                const current = this.currentQuestionIndex + 1;
+                const percentage = Math.round((current / total) * 100);
+
+                document.getElementById('game-progress-bar').style.width = `${percentage}%`;
+                document.getElementById('game-progress-text').innerText = `${current} / ${total} 題`;
+            }
+
+            renderCurrentQuestion() {
+                this.updateProgress();
+                const q = this.currentGameQuestions[this.currentQuestionIndex];
+
+                if (this.activeMode === 'match') this.setupMatchView(q);
+                else if (this.activeMode === 'spelling') this.setupSpellingView(q);
+                else if (this.activeMode === 'choice') this.setupChoiceView(q);
+            }
+
+            nextQuestion() {
+                this.currentQuestionIndex++;
+                if (this.currentQuestionIndex >= this.currentGameQuestions.length) {
+                    this.finishGame();
+                } else {
+                    this.renderCurrentQuestion();
+                }
+            }
+
+            // Mode 1: Matching Game
+            setupMatchView(currentQ) {
+                const leftCol = document.getElementById('match-left-col');
+                const rightCol = document.getElementById('match-right-col');
+                this.selectedMatchCard = null;
+
+                const selectedVocab = this.getSelectedRangeVocab();
+                const others = selectedVocab.filter(v => v.id !== currentQ.id);
+                const distractors = this.shuffle(others).slice(0, 3);
+                const set = this.shuffle([currentQ, ...distractors]);
+
+                const leftList = set.map(item => ({ id: item.id, text: item.word, type: 'en' }));
+                const rightList = this.shuffle(set.map(item => ({ id: item.id, text: item.meaning, type: 'zh' })));
+
+                leftCol.innerHTML = leftList.map(item => `
+                    <div data-id="${item.id}" data-type="en" onclick="app.handleMatchCardClick(this)" class="match-card p-4 rounded-xl border border-slate-200 bg-white hover:border-indigo-500 cursor-pointer font-bold text-center text-slate-800 shadow-sm transition">
+                        ${this.escapeHtml(item.text)}
+                    </div>
+                `).join('');
+
+                rightCol.innerHTML = rightList.map(item => `
+                    <div data-id="${item.id}" data-type="zh" onclick="app.handleMatchCardClick(this)" class="match-card p-4 rounded-xl border border-slate-200 bg-white hover:border-indigo-500 cursor-pointer text-center text-slate-700 shadow-sm transition">
+                        ${this.escapeHtml(item.text)}
+                    </div>
+                `).join('');
+            }
+
+            handleMatchCardClick(el) {
+                if (el.classList.contains('matched')) return;
+
+                if (!this.selectedMatchCard) {
+                    this.selectedMatchCard = el;
+                    el.classList.add('ring-2', 'ring-indigo-500', 'bg-indigo-50');
+                    if (el.dataset.type === 'en' && this.activeType !== 'test') this.speak(el.innerText);
+                } else {
+                    const first = this.selectedMatchCard;
+                    const second = el;
+
+                    if (first === second) {
+                        first.classList.remove('ring-2', 'ring-indigo-500', 'bg-indigo-50');
+                        this.selectedMatchCard = null;
+                        return;
+                    }
+
+                    if (first.dataset.type === second.dataset.type) {
+                        first.classList.remove('ring-2', 'ring-indigo-500', 'bg-indigo-50');
+                        this.selectedMatchCard = second;
+                        second.classList.add('ring-2', 'ring-indigo-500', 'bg-indigo-50');
+                        if (second.dataset.type === 'en' && this.activeType !== 'test') this.speak(second.innerText);
+                        return;
+                    }
+
+                    const currentQ = this.currentGameQuestions[this.currentQuestionIndex];
+                    const isMatch = (first.dataset.id === second.dataset.id);
+
+                    if (isMatch) {
+                        [first, second].forEach(card => {
+                            card.classList.remove('ring-2', 'ring-indigo-500', 'bg-indigo-50');
+                            card.classList.add('bg-emerald-50', 'border-emerald-500', 'text-emerald-700', 'matched', 'opacity-60');
+                        });
+
+                        if (first.dataset.id == currentQ.id) {
+                            this.userAnswers.push({
+                                question: currentQ,
+                                userAnswer: currentQ.word,
+                                isCorrect: true
+                            });
+                            this.selectedMatchCard = null;
+                            setTimeout(() => this.nextQuestion(), 400);
+                        } else {
+                            this.selectedMatchCard = null;
+                        }
+                    } else {
+                        [first, second].forEach(card => {
+                            card.classList.add('bg-rose-50', 'border-rose-500');
+                        });
+
+                        if (first.dataset.id == currentQ.id || second.dataset.id == currentQ.id) {
+                            this.userAnswers.push({
+                                question: currentQ,
+                                userAnswer: "配對錯誤",
+                                isCorrect: false
+                            });
+                        }
+
+                        setTimeout(() => {
+                            [first, second].forEach(card => {
+                                card.classList.remove('ring-2', 'ring-indigo-500', 'bg-indigo-50', 'bg-rose-50', 'border-rose-500');
+                            });
+                            this.selectedMatchCard = null;
+                            if (this.activeType === 'test') {
+                                this.nextQuestion();
+                            }
+                        }, 600);
+                    }
+                }
+            }
+
+            // Mode 2: First-letter Spelling
+            setupSpellingView(q) {
+                const hintContainer = document.getElementById('spelling-hint-container');
+                const meaningHint = document.getElementById('spelling-meaning-hint');
+                const sentenceBox = document.getElementById('spelling-sentence-box');
+                const input = document.getElementById('spelling-input');
+                const feedback = document.getElementById('spelling-feedback');
+                const wordTtsBtn = document.getElementById('spelling-word-tts-btn');
+                const sentenceTtsBtn = document.getElementById('spelling-sentence-tts-btn');
+
+                const fullSentence = q.sentence || `We need to spell ${q.word}.`;
+
+                // Test mode strictly hides Chinese hints & TTS audio
+                if (this.activeType === 'test') {
+                    if (hintContainer) hintContainer.classList.add('hidden');
+                } else {
+                    if (hintContainer) hintContainer.classList.remove('hidden');
+                    meaningHint.innerText = q.meaning;
+                    wordTtsBtn.onclick = () => this.speak(q.word);
+                    sentenceTtsBtn.onclick = () => this.speak(fullSentence);
+                    this.speak(q.word);
+                }
+
+                input.value = '';
+                feedback.className = 'hidden p-3 rounded-xl text-sm font-semibold';
+
+                const firstLetter = q.word.charAt(0);
+                const underscores = '_'.repeat(Math.max(q.word.length - 1, 2));
+                const promptWord = `<span class="text-indigo-600 font-bold border-b-2 border-indigo-600 px-1">${firstLetter}${underscores}</span>`;
+
+                const escapedWord = q.word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                const regex = new RegExp(escapedWord, 'gi');
+                const displaySentence = fullSentence.replace(regex, promptWord);
+
+                sentenceBox.innerHTML = displaySentence;
+
+                setTimeout(() => input.focus(), 100);
+            }
+
+            submitSpelling() {
+                const q = this.currentGameQuestions[this.currentQuestionIndex];
+                const input = document.getElementById('spelling-input');
+                const userVal = input.value.trim().toLowerCase();
+                const correctVal = q.word.trim().toLowerCase();
+                const feedback = document.getElementById('spelling-feedback');
+
+                const isCorrect = (userVal === correctVal);
+                this.userAnswers.push({
+                    question: q,
+                    userAnswer: userVal || '(未填寫)',
+                    isCorrect: isCorrect
+                });
+
+                if (isCorrect) {
+                    if (this.activeType !== 'test') this.speak(q.word);
+                    feedback.innerText = "🎉 太棒了！拼寫正確！";
+                    feedback.className = "p-3 rounded-xl text-sm font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 block";
+                    setTimeout(() => this.nextQuestion(), 800);
+                } else {
+                    feedback.innerHTML = `❌ 答錯囉！正確解答是：<span class="font-bold underline">${q.word}</span>`;
+                    feedback.className = "p-3 rounded-xl text-sm font-semibold bg-rose-50 text-rose-700 border border-rose-200 block";
+
+                    setTimeout(() => this.nextQuestion(), 1200);
+                }
+            }
+
+            // Mode 3: Choice Selection
+            setupChoiceView(q) {
+                const sentence = document.getElementById('choice-sentence');
+                const meaning = document.getElementById('choice-meaning');
+                const container = document.getElementById('choice-options-container');
+                const feedback = document.getElementById('choice-feedback');
+                const audioControls = document.getElementById('choice-audio-controls');
+                const wordTtsBtn = document.getElementById('choice-word-tts-btn');
+                const sentenceTtsBtn = document.getElementById('choice-sentence-tts-btn');
+
+                feedback.className = 'hidden p-3 rounded-xl text-sm font-semibold text-center';
+
+                const fullSentence = q.sentence || `The answer is ${q.word}.`;
+                const escapedWord = q.word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                const regex = new RegExp(escapedWord, 'gi');
+                const blankSentence = fullSentence.replace(regex, '_______');
+                sentence.innerText = blankSentence;
+
+                // Test mode strictly hides Chinese meaning & TTS buttons
+                if (this.activeType === 'test') {
+                    meaning.classList.add('hidden');
+                    if (audioControls) audioControls.classList.add('hidden');
+                } else {
+                    meaning.classList.remove('hidden');
+                    if (audioControls) audioControls.classList.remove('hidden');
+                    meaning.innerHTML = `中文語意：<span class="text-slate-600 font-medium">${this.escapeHtml(q.meaning)}</span>`;
+                    wordTtsBtn.onclick = () => this.speak(q.word);
+                    sentenceTtsBtn.onclick = () => this.speak(fullSentence);
+                }
+
+                const selectedVocab = this.getSelectedRangeVocab();
+                const others = selectedVocab.filter(v => v.id !== q.id);
+                const distractors = this.shuffle(others).slice(0, 3);
+                const options = this.shuffle([q, ...distractors]);
+
+                container.innerHTML = options.map((opt, idx) => `
+                    <button onclick="app.submitChoice(${opt.id}, this)" class="option-btn p-4 rounded-xl border border-slate-200 bg-white hover:border-violet-500 hover:bg-violet-50 text-left font-semibold text-slate-800 transition flex items-center gap-3 shadow-sm">
+                        <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center text-xs font-bold">${String.fromCharCode(65 + idx)}</span>
+                        <span>${this.escapeHtml(opt.word)}</span>
+                    </button>
+                `).join('');
+            }
+
+            submitChoice(selectedId, btnEl) {
+                const q = this.currentGameQuestions[this.currentQuestionIndex];
+                const selectedVocab = this.getSelectedRangeVocab().find(v => v.id === selectedId);
+                const feedback = document.getElementById('choice-feedback');
+
+                const isCorrect = (selectedId === q.id);
+                this.userAnswers.push({
+                    question: q,
+                    userAnswer: selectedVocab ? selectedVocab.word : '未選擇',
+                    isCorrect: isCorrect
+                });
+
+                document.querySelectorAll('.option-btn').forEach(btn => btn.disabled = true);
+
+                if (isCorrect) {
+                    btnEl.classList.add('bg-emerald-50', 'border-emerald-500', 'text-emerald-700');
+                    feedback.innerText = "🎯 正確答案！";
+                    feedback.className = "p-3 rounded-xl text-sm font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 block";
+                    if (this.activeType !== 'test') this.speak(q.word);
+                    setTimeout(() => this.nextQuestion(), 800);
+                } else {
+                    btnEl.classList.add('bg-rose-50', 'border-rose-500', 'text-rose-700');
+                    feedback.innerHTML = `❌ 答錯囉！正確答案是：<span class="font-bold underline">${q.word}</span>`;
+                    feedback.className = "p-3 rounded-xl text-sm font-semibold bg-rose-50 text-rose-700 border border-rose-200 block";
+                    setTimeout(() => this.nextQuestion(), 1200);
+                }
+            }
+
+            // Game End & Result Score
+            finishGame() {
+                const total = this.userAnswers.length;
+                const correctCount = this.userAnswers.filter(a => a.isCorrect).length;
+                const score = Math.round((correctCount / total) * 100);
+
+                document.getElementById('result-score').innerText = score;
+
+                const evalText = document.getElementById('result-eval-text');
+                if (score === 100) evalText.innerText = "🌟 太厲害了！完全精熟，獲得滿分！";
+                else if (score >= 80) evalText.innerText = "👍 非常棒！表現優異，繼續保持！";
+                else if (score >= 60) evalText.innerText = "💪 及格囉！再複習一下錯題會更棒！";
+                else evalText.innerText = "📚 需要再多加練習喔！參考下方的錯題檢討進行複習。";
+
+                const mistakes = this.userAnswers.filter(a => !a.isCorrect);
+                document.getElementById('result-mistake-count').innerText = `共 ${mistakes.length} 題錯題`;
+
+                const analysisList = document.getElementById('result-analysis-list');
+                if (mistakes.length === 0) {
+                    analysisList.innerHTML = `
+                        <div class="text-center py-8 text-emerald-600 bg-emerald-50/50 rounded-xl border border-emerald-100">
+                            <i class="fa-solid fa-circle-check text-3xl mb-2"></i>
+                            <p class="font-bold">太完美了！本次測驗沒有任何錯題！</p>
+                        </div>
+                    `;
+                } else {
+                    analysisList.innerHTML = mistakes.map((m, idx) => {
+                        const reviewSentence = m.question.sentence || `We use ${m.question.word} in daily life.`;
+                        return `
+                        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="text-xs font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">錯題 ${idx + 1}</span>
+                                <div class="flex items-center gap-3">
+                                    <button type="button" onclick="app.speak('${this.escapeJsStr(m.question.word)}')" class="text-xs text-indigo-600 hover:underline flex items-center gap-1 font-semibold">
+                                        <i class="fa-solid fa-volume-high"></i> 聽單字發音
+                                    </button>
+                                    <button type="button" onclick="app.speak('${this.escapeJsStr(reviewSentence)}')" class="text-xs text-emerald-600 hover:underline flex items-center gap-1 font-semibold">
+                                        <i class="fa-solid fa-headphones"></i> 朗讀例句
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
+                                <div>
+                                    <span class="text-slate-400 text-xs block">正確目標單字：</span>
+                                    <span class="font-bold text-slate-900">${this.escapeHtml(m.question.word)}</span>
+                                    <span class="text-slate-500 text-xs">(${this.escapeHtml(m.question.meaning)})</span>
+                                </div>
+                                <div>
+                                    <span class="text-slate-400 text-xs block">您的作答：</span>
+                                    <span class="font-semibold text-rose-600 line-through">${this.escapeHtml(m.userAnswer)}</span>
+                                </div>
+                            </div>
+                            <div class="text-xs text-slate-500 bg-white p-2.5 rounded-lg border border-slate-100 italic flex items-center justify-between gap-2">
+                                <span>例句參考：${this.escapeHtml(m.question.sentence || '-')}</span>
+                            </div>
+                        </div>
+                    `}).join('');
+                }
+
+                this.showPage('result');
+            }
+
+            // Utilities
+            escapeHtml(str) {
+                if (!str) return '';
+                return String(str).replace(/[&<>"']/g, function(m) {
+                    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m];
+                });
+            }
+
+            shuffle(array) {
+                let currentIndex = array.length, randomIndex;
+                const newArray = [...array];
+                while (currentIndex != 0) {
+                    randomIndex = Math.floor(Math.random() * currentIndex);
+                    currentIndex--;
+                    [newArray[currentIndex], newArray[randomIndex]] = [newArray[randomIndex], newArray[currentIndex]];
+                }
+                return newArray;
+            }
+        }
+
+        // Global Instance Initializer
+        let app;
+        window.onload = function() {
+            app = new WordApp();
+        };
+    </script>
+</body>
+</html>
